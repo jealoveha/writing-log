@@ -1593,7 +1593,10 @@
 
     window.addEventListener('resize', fitTitle);
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden && SYNC.ready && !SYNC.busy) pullState();
+      if (document.hidden) return;
+      /* 자정이 지나 다시 열었을 때도 '오늘'·목표·D-day 가 바로 맞도록 다시 그린다 */
+      renderAll();
+      if (SYNC.ready && !SYNC.busy) pullState();
     });
   }
 
