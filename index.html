@@ -59,6 +59,7 @@
     padding: 8px 13px; font-size: 13px; color: #475569; display: flex; align-items: center; gap: 7px; white-space: nowrap;
   }
   .pill b { color: #0f172a; font-weight: 700; }
+  .pill .date-sep { color: #94a3b8; margin: 0 -4px; }
   .dday {
     background: #111827; color: #fff; font-size: 12px; font-weight: 700;
     padding: 3px 8px; border-radius: 999px; white-space: nowrap;
@@ -197,6 +198,7 @@
   .off-note {
     font-size: 11.5px; color: #64748b; background: #f1f5f9; border-radius: 10px; padding: 7px 10px;
   }
+  .off-note.start-note { background: #eef2ff; color: #4338ca; }
   .field-lab { font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 6px; display: block; }
   .seg-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .stab {
@@ -310,8 +312,11 @@
   .cur-badge { font-size: 10px; font-weight: 700; color: #1d4ed8; background: #eff6ff; border-radius: 999px; padding: 2px 6px; margin-left: 4px; }
   .done-badge { font-size: 10px; font-weight: 700; color: #059669; background: #ecfdf5; border-radius: 999px; padding: 2px 6px; margin-left: 4px; }
   .books-empty { font-size: 12px; color: #94a3b8; padding: 6px 2px; }
-  .new-row { display: grid; grid-template-columns: 1.3fr 1fr 1.1fr auto; gap: 6px; align-items: center; }
-  .new-row .m-input { padding: 9px 10px; font-size: 13px; }
+  .new-row { display: grid; grid-template-columns: 1.15fr 0.85fr 1.05fr 1.05fr auto; gap: 8px; align-items: end; }
+  .new-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .new-field > span { font-size: 11px; font-weight: 700; color: #64748b; }
+  .new-row .m-input { padding: 9px 8px; font-size: 12.5px; width: 100%; min-width: 0; }
+  .new-submit { white-space: nowrap; padding: 10px 12px; }
 
   /* ---------------- 데스크톱/아이패드 가로 2열 ---------------- */
   @media (min-width: 900px) {
@@ -381,7 +386,7 @@
       <button type="button" id="bookMenuBtn" class="book-menu-btn" aria-haspopup="dialog">작품 관리 ▾</button>
     </div>
     <div class="goal-pills">
-      <div class="pill">마감일 <b id="deadlineText">-</b> <span class="dday" id="dday">D-</span></div>
+      <div class="pill schedule-pill" id="schedulePill" title="작업 시작일 ~ 마감일">작업일 <b id="startDateText">-</b><span class="date-sep">~</span><b id="deadlineText">-</b> <span class="dday" id="dday">D-</span></div>
       <div class="pill">목표 분량 <b id="goalText">-</b></div>
       <button type="button" class="btn-set" id="goalBtn">목표 설정</button>
       <span id="syncStatus" class="sync-status" role="status" aria-live="polite"><span class="sync-dot"></span><span id="syncText">저장됨</span></span>
@@ -443,6 +448,7 @@
         <div class="val" id="quotaVal">-</div>
       </div>
       <div class="off-note" id="offNote" hidden>휴무일로 표시했어요 · 평균 계산에서 빠집니다</div>
+      <div class="off-note start-note" id="startNote" hidden></div>
       <div>
         <div class="field-lab" id="stageLabel">작업 단계</div>
         <div class="seg-tabs" role="group" aria-labelledby="stageLabel">
@@ -486,6 +492,10 @@
       <button type="button" class="modal-x" data-close="goalModal" aria-label="닫기">✕</button>
     </div>
     <div class="m-field">
+      <label for="goalStart">작업 시작일</label>
+      <input id="goalStart" class="m-input" type="date">
+    </div>
+    <div class="m-field">
       <label for="goalDeadline">마감일</label>
       <input id="goalDeadline" class="m-input" type="date">
     </div>
@@ -519,10 +529,11 @@
     <div class="books-section">
       <div class="books-title">새 작품 추가</div>
       <div class="new-row">
-        <input id="newTitle" class="m-input" type="text" maxlength="60" placeholder="새 작품 제목" autocomplete="off">
-        <input id="newGoal" class="m-input" type="number" inputmode="numeric" min="1" step="1000" placeholder="목표 글자수">
-        <input id="newDeadline" class="m-input" type="date">
-        <button type="button" class="btn-primary" id="newBookBtn">새 작품 만들기</button>
+        <label class="new-field"><span>제목</span><input id="newTitle" class="m-input" type="text" maxlength="60" placeholder="새 작품 제목" autocomplete="off"></label>
+        <label class="new-field"><span>목표 글자수</span><input id="newGoal" class="m-input" type="number" inputmode="numeric" min="1" step="1000" placeholder="예: 100000"></label>
+        <label class="new-field"><span>작업 시작일</span><input id="newStart" class="m-input" type="date"></label>
+        <label class="new-field"><span>마감일</span><input id="newDeadline" class="m-input" type="date"></label>
+        <button type="button" class="btn-primary new-submit" id="newBookBtn">새 작품 만들기</button>
       </div>
       <p class="m-hint" id="newBookHint" hidden></p>
     </div>
@@ -615,10 +626,21 @@
     off = off.filter(function (d, idx, arr) { return arr.indexOf(d) === idx; }).sort();
     var deadline = parseYmd(b.deadline) ? b.deadline : '';
     var goal = Math.max(0, Math.floor(Number(b.goal) || 0));
+    /* 작업 시작일 — 없던 기존 데이터는 기록이 있는 가장 이른 날짜와 오늘 중 더 이른 날을 쓴다 */
+    var startDate = parseYmd(b.startDate) ? b.startDate : '';
+    if (!startDate) {
+      var earliestLog = '';
+      Object.keys(logs).forEach(function (d) {
+        if (logs[d].entries.length && (!earliestLog || d < earliestLog)) earliestLog = d;
+      });
+      var todayNow = todayStr();
+      startDate = (earliestLog && earliestLog < todayNow) ? earliestLog : todayNow;
+    }
+    if (deadline && startDate > deadline) startDate = deadline;
     return {
       id: String(b.id || ('b' + i + '_' + uid())),
       title: typeof b.title === 'string' ? b.title : DEFAULT_TITLE,
-      goal: goal, deadline: deadline, off: off, logs: logs,
+      goal: goal, startDate: startDate, deadline: deadline, off: off, logs: logs,
       archived: !!b.archived,
       createdAt: parseYmd(b.createdAt) ? b.createdAt : todayStr(),
       archivedAt: b.archivedAt || null
@@ -640,7 +662,7 @@
   function newBook(title) {
     return {
       id: uid(), title: title || DEFAULT_TITLE, goal: DEFAULT_GOAL,
-      deadline: addDaysStr(todayStr(), 30), off: [], logs: {},
+      startDate: todayStr(), deadline: addDaysStr(todayStr(), 30), off: [], logs: {},
       archived: false, createdAt: todayStr(), archivedAt: null
     };
   }
@@ -698,6 +720,7 @@
 
     var goal = Math.max(0, Number(book.goal) || 0);
     var deadline = book.deadline || '';
+    var startDate = parseYmd(book.startDate) ? book.startDate : todayArg;
     var sortedDates = Object.keys(dayTotals).sort();
 
     var workCache = {};
@@ -717,19 +740,21 @@
       }
       return s;
     }
-    /* 그 날 아침에 정해진 그날의 목표 할당량 (지난 날·오늘의 기준) */
+    /* 그 날 아침에 정해진 그날의 목표 할당량 (작업 시작일 ~ 마감일 구간의 작업일만) */
     function quotaOfDay(d) {
-      if (!deadline || d > deadline || offSet[d] || !parseYmd(d)) return null;
+      if (!deadline || !parseYmd(d) || d < startDate || d > deadline || offSet[d]) return null;
       var w = workdaysFrom(d);
       if (w <= 0) return null;
       return Math.ceil(Math.max(goal - draftBefore(d), 0) / w);
     }
 
     var remainingNow = Math.max(goal - total.draft, 0);
-    var remainingWorkdays = deadline ? workdaysFrom(todayArg) : 0;
+    /* 남은 작업일 범위: max(오늘, 작업 시작일) ~ 마감일 (휴무 제외) */
+    var rangeStart = (todayArg > startDate) ? todayArg : startDate;
+    var remainingWorkdays = deadline ? workdaysFrom(rangeStart) : 0;
     var offInRange = 0;
-    if (deadline && todayArg <= deadline) {
-      for (var x = todayArg; x <= deadline; x = addDaysStr(x, 1)) if (offSet[x]) offInRange++;
+    if (deadline && rangeStart <= deadline) {
+      for (var x = rangeStart; x <= deadline; x = addDaysStr(x, 1)) if (offSet[x]) offInRange++;
     }
     var dailyAvg = null;
     if (deadline) {
@@ -737,16 +762,18 @@
     }
     var todayQuota = quotaOfDay(todayArg);
 
-    /* 달력 칸에 보여 줄 목표: 지난 날 = 그날의 할당량, 오늘 = 오늘 할당량, 앞날 = 남은 날들 일 평균 */
+    /* 달력 칸에 보여 줄 목표: 지난 날 = 그날의 할당량, 오늘 = 오늘 할당량, 앞날 = 남은 날들 일 평균.
+       작업 시작일 이전 날짜는 목표 계산·표시 대상이 아니다 */
     function displayTarget(d) {
       if (offSet[d]) return null;
       if (!deadline || d > deadline) return null;
+      if (d < startDate) return null;
       if (d < todayArg) return quotaOfDay(d);
       if (d === todayArg) return todayQuota;
       return dailyAvg;
     }
     function isDone(d) {
-      if (offSet[d] || !deadline || d > deadline) return false;
+      if (offSet[d] || !deadline || d < startDate || d > deadline) return false;
       var t = dayTotals[d];
       if (!t || t.draft <= 0) return false;
       var target = displayTarget(d);
@@ -754,16 +781,11 @@
       return t.draft >= target;
     }
 
-    /* 지난 작업일 중 목표를 채운 날 */
-    var starts = [book.createdAt || todayArg];
-    Object.keys(logs).forEach(function (d) { starts.push(d); });
-    (book.off || []).forEach(function (d) { if (d <= todayArg) starts.push(d); });
-    var bookStart = starts.reduce(function (a, b) { return a < b ? a : b; }, todayArg);
-    if (bookStart > todayArg) bookStart = todayArg;
+    /* 목표 달성한 날: 작업 시작일 ~ 오늘(마감일이 지났으면 마감일) 사이의 작업일(휴무 제외) 중 달성한 날 */
     var elapsedWorkdays = 0, doneDays = 0;
     var endDate = (deadline && deadline < todayArg) ? deadline : todayArg;
-    if (bookStart <= endDate) {
-      for (var y = bookStart; y <= endDate; y = addDaysStr(y, 1)) {
+    if (deadline && startDate <= endDate) {
+      for (var y = startDate; y <= endDate; y = addDaysStr(y, 1)) {
         if (offSet[y]) continue;
         elapsedWorkdays++;
         if (isDone(y)) doneDays++;
@@ -783,7 +805,7 @@
     });
 
     return {
-      today: todayArg, goal: goal, deadline: deadline,
+      today: todayArg, goal: goal, startDate: startDate, deadline: deadline,
       dayTotals: dayTotals, total: total, offSet: offSet,
       remainingNow: remainingNow, remainingWorkdays: remainingWorkdays, offInRange: offInRange,
       dailyAvg: dailyAvg, todayQuota: todayQuota,
@@ -828,6 +850,7 @@
     if (document.activeElement !== ti || ti.value !== book.title) ti.value = book.title;
     fitTitle();
     $('deadlineText').textContent = book.deadline ? dateDot(book.deadline) : '미설정';
+    $('startDateText').textContent = book.startDate ? dateDot(book.startDate) : '미설정';
     var dd = diffDays(today, book.deadline);
     var ddEl = $('dday');
     if (dd == null) { ddEl.textContent = 'D-'; ddEl.className = 'dday'; }
@@ -932,18 +955,27 @@
                 (sd.getMonth() + 1) + '월 ' + sd.getDate() + '일 (' + WEEKDAYS[sd.getDay()] + ')';
     $('sideDate').textContent = title;
 
+    var start = st.startDate;
     var sub;
     if (!book.deadline) sub = '마감일을 설정해 주세요';
     else if (today > book.deadline) sub = '마감일이 지났어요 · 남은 작업일 0일';
     else {
       var txt = '남은 작업일 ' + st.remainingWorkdays + '일 (휴무 ' + st.offInRange + '일 제외)';
+      if (today < start) txt = '시작일 ' + dateDot(start) + ' · ' + txt;
       sub = (sel === today) ? txt : '오늘 기준 · ' + txt;
     }
     $('sideSub').textContent = sub;
 
     var isOff = !!st.offSet[sel];
+    var preStart = sel < start;
     var label, val;
     if (isOff) { label = '이 날은 휴무일'; val = '휴무'; }
+    else if (preStart) {
+      if (sel === today) {
+        label = '시작일부터 일 평균 목표';
+        val = st.dailyAvg == null ? '-' : fmt(st.dailyAvg) + '자';
+      } else { label = '작업 시작일 전'; val = '-'; }
+    }
     else if (sel === today) { label = '오늘 목표 할당량'; val = st.todayQuota == null ? '-' : fmt(st.todayQuota) + '자'; }
     else if (sel < today) {
       var q = st.quotaOfDay(sel);
@@ -955,6 +987,8 @@
     $('quotaLabel').textContent = label;
     $('quotaVal').textContent = val;
     $('offNote').hidden = !isOff;
+    $('startNote').hidden = isOff || !preStart;
+    if (preStart) $('startNote').textContent = '작업 시작일 ' + dateDot(start) + ' 전이라 목표 계산에서 빠져요';
 
     var tabs = document.querySelectorAll('.stab');
     for (var i = 0; i < tabs.length; i++) {
@@ -1348,18 +1382,23 @@
 
   function openGoalModal() {
     var book = currentBook();
+    $('goalStart').value = book.startDate || todayStr();
     $('goalDeadline').value = book.deadline || '';
     $('goalAmount').value = book.goal || '';
     $('goalHint').hidden = true;
     openModal('goalModal');
   }
   function saveGoal() {
+    var s = $('goalStart').value;
     var d = $('goalDeadline').value;
     var g = Math.floor(Number(String($('goalAmount').value == null ? '' : $('goalAmount').value).replace(/[,\s]/g, '')));
     var hint = $('goalHint');
+    if (!parseYmd(s)) { hint.textContent = '작업 시작일을 선택해 주세요.'; hint.hidden = false; return; }
     if (!parseYmd(d)) { hint.textContent = '마감일을 선택해 주세요.'; hint.hidden = false; return; }
+    if (s > d) { hint.textContent = '작업 시작일은 마감일보다 늦을 수 없어요.'; hint.hidden = false; return; }
     if (!isFinite(g) || g <= 0) { hint.textContent = '목표 글자수는 1 이상이어야 해요.'; hint.hidden = false; return; }
     var book = currentBook();
+    book.startDate = s;
     book.deadline = d;
     book.goal = g;
     hint.hidden = true;
@@ -1384,7 +1423,8 @@
       ah += '<li class="book-row' + (cur ? ' current' : '') + '" data-book-id="' + esc(b.id) + '">' +
             '<div class="book-info"><div class="book-name">' + esc(b.title || '제목 없음') +
             (cur ? '<span class="cur-badge">지금 쓰는 중</span>' : '') + '</div>' +
-            '<div class="book-meta">목표 ' + fmt(b.goal) + '자 · 마감 ' + (b.deadline ? dateDot(b.deadline) : '미설정') +
+            '<div class="book-meta">목표 ' + fmt(b.goal) + '자 · 작업 ' + (b.startDate ? dateDot(b.startDate) : '미설정') +
+            ' ~ ' + (b.deadline ? dateDot(b.deadline) : '미설정') +
             ' · 진행 ' + bookProgressPct(b) + '%</div></div>' +
             '<div class="book-actions">' +
             (cur ? '' : '<button type="button" class="btn-ghost b-switch" data-act="switch" data-id="' + esc(b.id) + '">전환</button>') +
@@ -1416,6 +1456,7 @@
     renderBooksModal();
     $('newTitle').value = '';
     $('newGoal').value = '';
+    $('newStart').value = todayStr();
     $('newDeadline').value = addDaysStr(todayStr(), 30);
     $('newBookHint').hidden = true;
     openModal('booksModal');
@@ -1465,11 +1506,15 @@
     var title = String($('newTitle').value || '').trim() || NEW_BLANK_TITLE;
     var rawGoal = String($('newGoal').value == null ? '' : $('newGoal').value).trim();
     var g = rawGoal ? Math.floor(Number(rawGoal.replace(/[,\s]/g, ''))) : DEFAULT_GOAL;
+    var s = $('newStart').value || todayStr();
     var d = $('newDeadline').value || addDaysStr(todayStr(), 30);
     var hint = $('newBookHint');
     if (!isFinite(g) || g <= 0) { hint.textContent = '목표 글자수는 1 이상이어야 해요.'; hint.hidden = false; return; }
+    if (!parseYmd(s)) { hint.textContent = '작업 시작일을 선택해 주세요.'; hint.hidden = false; return; }
     if (!parseYmd(d)) { hint.textContent = '마감일을 선택해 주세요.'; hint.hidden = false; return; }
+    if (s > d) { hint.textContent = '작업 시작일은 마감일보다 늦을 수 없어요.'; hint.hidden = false; return; }
     var b = newBook(title);
+    b.startDate = s;
     b.goal = g;
     b.deadline = d;
     state.books.push(b);
@@ -1500,6 +1545,8 @@
     $('goalBtn').addEventListener('click', openGoalModal);
     $('goalSave').addEventListener('click', saveGoal);
     $('goalAmount').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveGoal(); } });
+    $('goalStart').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveGoal(); } });
+    $('goalDeadline').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveGoal(); } });
 
     $('prevMonth').addEventListener('click', function () {
       ui.viewM--; if (ui.viewM < 0) { ui.viewM = 11; ui.viewY--; }
