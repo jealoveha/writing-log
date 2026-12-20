@@ -4,9 +4,11 @@
 월간 캘린더에 날짜별 목표·실제 글자수·휴무일·마감일을 보여 줍니다.
 
 **바로 열기:** https://jealoveha.github.io/writing-log/
+**친구용 사본(데이터 완전 분리):** https://jealoveha.github.io/writing-log/2/
 
 - 전부 `index.html` 한 파일로 동작합니다(외부 라이브러리 없음).
 - 기록은 이 기기(localStorage `wl.*`)에 저장되고, Supabase `family_state` 테이블의 `family_id='writing-log'` 행으로 기기 간 자동 동기화됩니다.
+- 친구용 `2/index.html` 은 같은 기능이되 `APP_ID`·`FAMILY_ID` 가 `writing-log-2`, localStorage 키가 `wl2.*` 라 원본과 데이터가 섞이지 않습니다.
 - 다른 기기에서 처음 열면 클라우드 기록을 불러오며, 아무것도 바꾸지 않은 빈 기기는 서버 기록을 덮어쓰지 않습니다.
 
 ## 기능
