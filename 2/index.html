@@ -116,6 +116,52 @@
   .rem { font-size: 12.5px; color: #64748b; white-space: nowrap; }
   .rem b { color: #0f172a; }
 
+  /* 진행률 카드 안쪽 하단: 나에게 쓰는 다짐 문구 (B안 통합형) */
+  .motto-wrap {
+    margin-top: 14px; padding-top: 12px; border-top: 1px dashed #fecaca;
+    position: relative; min-width: 0;
+  }
+  .motto-view {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    min-height: 28px; min-width: 0;
+  }
+  .motto-text {
+    flex: 0 1 auto; min-width: 0; max-width: 100%;
+    border: none; background: none; padding: 0 80px; margin: 0;
+    font-size: 21px; font-weight: 900; color: #dc2626;
+    line-height: 1.35; letter-spacing: -0.02em; word-break: keep-all; text-align: center;
+    overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  }
+  .motto-text:focus-visible { outline: 2px dashed #fca5a5; outline-offset: 3px; border-radius: 6px; }
+  .motto-wrap.is-empty .motto-text {
+    font-size: 13.5px; font-weight: 600; color: #e2959c; letter-spacing: -0.01em;
+  }
+  .motto-wrap.is-empty .motto-text:hover { color: #dc2626; }
+  .motto-edit-btn {
+    position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+    background: none; border: none; border-radius: 8px; padding: 4px 6px;
+    font-size: 12.5px; font-weight: 500; color: #94a3b8; white-space: nowrap; line-height: 1.2;
+  }
+  .motto-edit-btn:hover { color: #dc2626; background: #fff5f5; }
+  .motto-edit-btn:focus-visible { outline: 2px solid #fca5a5; outline-offset: 1px; }
+  .motto-edit { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
+  .motto-input {
+    flex: 1 1 auto; min-width: 0; border: 1.5px solid #fca5a5; border-radius: 10px;
+    padding: 7px 12px; font-size: 14px; font-weight: 600; color: #7f1d1d;
+    background: #fffafa; outline: none; text-align: center;
+  }
+  .motto-input:focus { border-color: #dc2626; background: #fff; }
+  .motto-input::placeholder { color: #f0a8ad; font-weight: 500; }
+  .motto-btn {
+    flex: 0 0 auto; border-radius: 10px; padding: 7px 11px; font-size: 12.5px;
+    font-weight: 700; white-space: nowrap;
+  }
+  .motto-btn.save { background: #dc2626; color: #fff; border: 1px solid #dc2626; }
+  .motto-btn.save:hover { background: #b91c1c; }
+  .motto-btn.cancel { background: #fff; color: #64748b; border: 1px solid #e2e8f0; }
+  .motto-btn.cancel:hover { background: #f8fafc; }
+
   /* ---------------- 메인 2열 ---------------- */
   .main { display: flex; flex-direction: column; gap: 14px; }
 
@@ -361,6 +407,12 @@
     .leg-items { gap: 4px 12px; }
     .leg { font-size: 11.5px; gap: 5px; }
     .rem { font-size: 11.5px; white-space: normal; }
+    .motto-wrap { margin-top: 12px; padding-top: 10px; }
+    .motto-text { font-size: 17px; padding: 0 64px; }
+    .motto-wrap.is-empty .motto-text { font-size: 12.5px; }
+    .motto-edit-btn { font-size: 11.5px; padding: 3px 5px; }
+    .motto-input { font-size: 13.5px; padding: 7px 10px; }
+    .motto-btn { padding: 7px 10px; font-size: 12px; }
     .cal-card { padding: 12px 10px; border-radius: 14px; }
     .cal-top { margin-bottom: 8px; gap: 6px; }
     .cal-nav { gap: 6px; }
@@ -382,6 +434,19 @@
     .side-card { padding: 12px 13px; border-radius: 14px; gap: 10px; }
     .new-row { grid-template-columns: 1fr; }
     .book-row { flex-wrap: wrap; }
+  }
+
+  /* 좁은 모바일: 문구는 온전히 가운데 정렬, ✎ 수정 버튼은 문구 아래 오른쪽으로 내려 겹침을 원천 차단 */
+  @media (max-width: 560px) {
+    .motto-view { flex-direction: column; align-items: stretch; gap: 2px; }
+    .motto-text {
+      padding: 0 2px; font-size: 16px; line-height: 1.4;
+      -webkit-line-clamp: 3;
+    }
+    .motto-wrap.is-empty .motto-text { font-size: 12px; }
+    .motto-edit-btn { position: static; transform: none; align-self: flex-end; padding: 2px 3px; }
+    .motto-input { text-align: left; padding: 7px 9px; }
+    .motto-btn { padding: 7px 9px; }
   }
 </style>
 </head>
@@ -424,6 +489,18 @@
         <div class="leg"><span class="dot" style="background:#93c5fd"></span><b class="leg-label">초고</b><span class="leg-num"><span id="legDraft">0자</span> (<span id="pctDraft">0</span>%)</span></div>
       </div>
       <div class="rem">남은 초고 <b id="remDraft">0자</b> · 일 평균 <b id="dailyAvgTxt">-</b></div>
+    </div>
+    <!-- B안: 진행률 카드 안쪽 하단 통합형 '나에게 쓰는 다짐 문구' -->
+    <div class="motto-wrap is-empty" id="mottoWrap">
+      <div class="motto-view" id="mottoView">
+        <button type="button" class="motto-text" id="mottoText" aria-label="나에게 쓰는 다짐 문구"></button>
+        <button type="button" class="motto-edit-btn" id="mottoEditBtn" aria-label="다짐 문구 수정">✎ 수정</button>
+      </div>
+      <div class="motto-edit" id="mottoEdit" hidden>
+        <input type="text" class="motto-input" id="mottoInput" maxlength="120" placeholder="나에게 쓰는 다짐 문구를 적어 주세요" autocomplete="off" aria-label="나에게 쓰는 다짐 문구 입력">
+        <button type="button" class="motto-btn save" id="mottoSaveBtn">저장</button>
+        <button type="button" class="motto-btn cancel" id="mottoCancelBtn">취소</button>
+      </div>
     </div>
   </section>
 
@@ -573,6 +650,8 @@
   var STAGE_LABEL = { draft: '초고', rev1: '퇴고', rev2: '퇴고2' };
   var STAGE_COLOR = { draft: '#93c5fd', rev1: '#4f46e5', rev2: '#10b981' };
   var WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+  var MOTTO_MAX = 120;
+  var MOTTO_EMPTY_TEXT = '여기를 눌러 나에게 쓰는 다짐 문구를 남겨 보세요';
 
   /* ================= 한국 공휴일 (2025~2030) ================= */
   /* 「관공서의 공휴일에 관한 규정」(대통령령 제36290호, 2026. 4. 30. 개정) 기준.
@@ -792,6 +871,8 @@
     return {
       id: String(b.id || ('b' + i + '_' + uid())),
       title: typeof b.title === 'string' ? b.title : DEFAULT_TITLE,
+      /* 나에게 쓰는 다짐 문구 — 없던 기존 데이터도 빈 문자열로 안전하게 채워 넣는다 */
+      motto: typeof b.motto === 'string' ? b.motto.slice(0, MOTTO_MAX).trim() : '',
       goal: goal, startDate: startDate, deadline: deadline, off: off, logs: logs,
       archived: !!b.archived,
       createdAt: parseYmd(b.createdAt) ? b.createdAt : todayStr(),
@@ -813,7 +894,7 @@
   }
   function newBook(title) {
     return {
-      id: uid(), title: title || DEFAULT_TITLE, goal: DEFAULT_GOAL,
+      id: uid(), title: title || DEFAULT_TITLE, motto: '', goal: DEFAULT_GOAL,
       startDate: todayStr(), deadline: addDaysStr(todayStr(), 30), off: [], logs: {},
       archived: false, createdAt: todayStr(), archivedAt: null
     };
@@ -832,6 +913,7 @@
       if (b.archived) return true;
       if (b.off && b.off.length) return true;
       if (b.title && b.title !== DEFAULT_TITLE && b.title !== NEW_BLANK_TITLE) return true;
+      if (b.motto && String(b.motto).trim()) return true;
       if (Number(b.goal) && Number(b.goal) !== DEFAULT_GOAL) return true;
       var logs = b.logs || {};
       for (var d in logs) {
@@ -971,7 +1053,8 @@
   var now0 = new Date();
   var ui = {
     viewY: now0.getFullYear(), viewM: now0.getMonth(), selected: todayStr(),
-    stage: 'draft', editingId: null, clearArmed: false, clearTimer: null
+    stage: 'draft', editingId: null, clearArmed: false, clearTimer: null,
+    mottoEditing: false
   };
 
   function currentBook() {
@@ -1032,6 +1115,56 @@
     $('dailyAvgTxt').textContent = st.dailyAvg == null ? '-' : fmt(st.dailyAvg) + '자';
     $('barTrack').setAttribute('aria-label', '전체 진행률: 초고 ' + pct(st.total.draft) + '%, 퇴고 ' +
       pct(st.total.rev1) + '%, 퇴고2 ' + pct(st.total.rev2) + '%');
+    renderMotto();
+  }
+
+  /* ---------- 나에게 쓰는 다짐 문구 (B안) ---------- */
+  function renderMotto() {
+    var wrap = $('mottoWrap'), view = $('mottoView'), txt = $('mottoText'), edit = $('mottoEdit');
+    if (!wrap || !view || !txt || !edit) return;
+    var book = currentBook();
+    var motto = (book && typeof book.motto === 'string') ? book.motto.trim() : '';
+    if (ui.mottoEditing) {
+      view.hidden = true;
+      edit.hidden = false;
+      return;
+    }
+    edit.hidden = true;
+    view.hidden = false;
+    wrap.classList.toggle('is-empty', !motto);
+    /* XSS 방지: HTML 이 아닌 textContent 로만 넣는다 */
+    txt.textContent = motto || MOTTO_EMPTY_TEXT;
+    txt.title = motto ? motto : '눌러서 다짐 문구를 남겨 보세요';
+    txt.setAttribute('aria-label', motto ? ('나에게 쓰는 다짐 문구: ' + motto + ' — 눌러서 수정') : '나에게 쓰는 다짐 문구 남기기');
+  }
+  function openMottoEdit() {
+    var book = currentBook();
+    ui.mottoEditing = true;
+    var input = $('mottoInput');
+    input.value = (book && typeof book.motto === 'string') ? book.motto : '';
+    renderMotto();
+    input.focus();
+    try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) {}
+  }
+  function closeMottoEdit() {
+    ui.mottoEditing = false;
+    var input = $('mottoInput');
+    if (input) input.value = '';
+    renderMotto();
+    var btn = $('mottoEditBtn');
+    if (btn) btn.focus();
+  }
+  function saveMotto() {
+    var input = $('mottoInput');
+    var val = String(input.value == null ? '' : input.value).trim().slice(0, MOTTO_MAX);
+    var book = currentBook();
+    ui.mottoEditing = false;
+    input.value = '';
+    if (book) book.motto = val;   /* 빈 문자열을 저장하면 초기화 */
+    save();
+    renderMotto();
+    var btn = $('mottoEditBtn');
+    if (btn) btn.focus();
   }
 
   function renderCalendar() {
@@ -1362,6 +1495,8 @@
       var t = new Date();
       ui.selected = todayStr(); ui.editingId = null; ui.stage = 'draft';
       ui.viewY = t.getFullYear(); ui.viewM = t.getMonth();
+      ui.mottoEditing = false;
+      var mi = $('mottoInput'); if (mi) mi.value = '';
       disarmClear();
       var ci = $('charInput'); if (ci) ci.value = '';
       SYNC.applying = false;
@@ -1529,6 +1664,8 @@
     ui.viewY = t.getFullYear(); ui.viewM = t.getMonth();
     ui.stage = 'draft'; ui.editingId = null;
     var ci = $('charInput'); if (ci) ci.value = '';
+    ui.mottoEditing = false;
+    var mi = $('mottoInput'); if (mi) mi.value = '';
     showHint('');
     disarmClear();
   }
@@ -1700,6 +1837,16 @@
 
     $('bookMenuBtn').addEventListener('click', openBooksModal);
     $('goalBtn').addEventListener('click', openGoalModal);
+
+    /* 나에게 쓰는 다짐 문구: 문구·빈 안내·✎ 수정 어디를 눌러도 그 자리에서 인라인 편집 */
+    $('mottoText').addEventListener('click', openMottoEdit);
+    $('mottoEditBtn').addEventListener('click', openMottoEdit);
+    $('mottoSaveBtn').addEventListener('click', saveMotto);
+    $('mottoCancelBtn').addEventListener('click', closeMottoEdit);
+    $('mottoInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); saveMotto(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMottoEdit(); }
+    });
     $('goalSave').addEventListener('click', saveGoal);
     $('goalAmount').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveGoal(); } });
     $('goalStart').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveGoal(); } });
